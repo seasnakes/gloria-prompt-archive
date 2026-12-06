@@ -21,11 +21,15 @@ TABLE = os.environ.get('LARK_TABLE_ID', 'tbl5wfUVflIsVTvv')
 MEDIA_URL_PATH = 'drive/v1/medias/batch_get_tmp_download_url'
 
 
-def retryable_code(path, code):
-    # 90008001 interrupted this read-only endpoint on 2026-10-17, while
-    # later runs of the same revision succeeded. Retry this observed failure
-    # only here; do not treat unknown API errors or permission failures as transient.
-    return code in (99991400, 99991401) or (path == MEDIA_URL_PATH and code == 90008001)
+def retry_delay(path, code, attempt, *, read_only):
+    backoff = 2 ** attempt
+    # 90008001 interrupted the media endpoint on 2026-10-17 and cleared on a later run.
+    if code in (99991400, 99991401) or (path == MEDIA_URL_PATH and code == 90008001):
+        return backoff
+    # Feishu recommends waiting for the table to become ready after 1254607.
+    if code == 1254607 and read_only and path.startswith('bitable/v1/apps/') and path.endswith(('/fields', '/records')):
+        return 10 * backoff
+    return None
 
 class RateGate:
     """Share request-start pacing across workers and retries."""
@@ -57,17 +61,22 @@ def request(path, token=None, params=None, body=None, gate=None):
                 result = json.load(response)
         except HTTPError as error:
             try:
-                detail = json.loads(error.read(65536))
+                with error:
+                    detail = json.loads(error.read(65536))
             except (ValueError, OSError, KeyError, AttributeError):
                 detail = {}
             code = detail.get('code')
             code = code if type(code) is int else None
             last_failure = f'HTTP {error.code}; API code {code}'
-            if error.code == 429 or error.code >= 500 or retryable_code(path, code):
+            delay = retry_delay(path, code, attempt, read_only=body is None)
+            if error.code == 429 or error.code >= 500 or delay is not None:
                 retry_after = error.headers.get('Retry-After', '') if error.headers else ''
-                delay = float(retry_after) if retry_after.isdigit() else 2 ** attempt
+                if retry_after.isdigit():
+                    delay = min(float(retry_after), 60)
+                elif delay is None:
+                    delay = 2 ** attempt
                 if attempt < 3:
-                    time.sleep(min(delay, 60))
+                    time.sleep(delay)
                 continue
             # Log only numeric codes and request IDs, never request URLs or response bodies.
             request_id = error.headers.get('X-Tt-Logid', '') if error.headers else ''
@@ -78,10 +87,11 @@ def request(path, token=None, params=None, body=None, gate=None):
             time.sleep(2 ** attempt); continue
         code = result.get('code')
         code = code if type(code) is int else None
-        if retryable_code(path, code):
+        delay = retry_delay(path, code, attempt, read_only=body is None)
+        if delay is not None:
             last_failure = f'API code {code}'
             if attempt < 3:
-                time.sleep(2 ** attempt)
+                time.sleep(delay)
             continue
         if code != 0:
             raise RuntimeError(f'Feishu API error {code}; operation {path.split("/")[0]}')

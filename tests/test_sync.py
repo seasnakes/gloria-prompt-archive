@@ -53,6 +53,39 @@ class SyncTests(unittest.TestCase):
                       '帧率、时长和尺寸是成片实测值。')
         self.assertEqual(sync.dimensions(parameters), (1440, 1440, True))
 
+class BitableRetryTests(unittest.TestCase):
+    def test_bitable_reads_wait_and_retry_when_data_is_not_ready(self):
+        import io
+        from urllib.error import HTTPError
+        for resource, http_error in [('records', True), ('fields', False)]:
+            with self.subTest(resource=resource):
+                def not_ready():
+                    response = io.BytesIO(b'{"code":1254607,"msg":"Data not ready, please try again later"}')
+                    return HTTPError('https://example.com', 400, 'bad', {}, response) if http_error else response
+
+                path = f'bitable/v1/apps/app/tables/table/{resource}'
+                success = io.BytesIO(b'{"code":0,"data":{"items":[]}}')
+                responses = [not_ready(), not_ready(), not_ready(), success]
+                with patch.object(sync, 'urlopen', side_effect=responses) as opened, patch.object(sync.time, 'sleep') as sleep:
+                    result = sync.request(path, 'secret', params={'page_token': 'next-page'})
+                self.assertEqual(result['data']['items'], [])
+                self.assertEqual(opened.call_count, 4)
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], [10, 20, 40])
+                first_request = opened.call_args_list[0].args[0]
+                self.assertTrue(all(call.args[0].full_url == first_request.full_url for call in opened.call_args_list))
+
+    def test_bitable_not_ready_does_not_retry_other_operations(self):
+        import io
+        operations = [(sync.MEDIA_URL_PATH, None), ('bitable/v1/apps/app/tables/table/records', {})]
+        for path, body in operations:
+            with self.subTest(path=path, is_read=body is None):
+                payload = io.BytesIO(b'{"code":1254607}')
+                with patch.object(sync, 'urlopen', return_value=payload) as opened, patch.object(sync.time, 'sleep') as sleep:
+                    with self.assertRaisesRegex(RuntimeError, '1254607'):
+                        sync.request(path, 'secret', body=body)
+                self.assertEqual(opened.call_count, 1)
+                sleep.assert_not_called()
+
 class MediaRefreshTests(unittest.TestCase):
     def test_observed_media_error_recovers_in_http_success_or_error_response(self):
         import io
