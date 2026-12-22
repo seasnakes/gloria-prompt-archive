@@ -66,6 +66,7 @@ npm run preview    # http://127.0.0.1:5183/ ，看实际构建结果
 
 `Publish Bilibili Toy`（`.github/workflows/toy-publish.yml`）在正式分支的 `Publish GitHub Pages` 成功后运行，复用该次构建的完整目录，不重复读取飞书。流程会构建自带 `data/catalog.json` 的 Toy 包，并通过官方内容检查。图片和视频仍使用飞书临时链接；点赞服务独立运行。
 
+- Toy 用 Vite 的 `toy` 模式，保留作者、平台名称、提示词和媒体，打包时只从 Toy 的目录副本移除 `sourceUrl`。来源截图在弹窗中查看。页面导航限页内锚点和作者 B 站主页。新增入口时检查 `scripts/package-toy.py` 的导航测试和实际构建产物，勿改飞书源数据。GitHub Pages 保留外部来源和原图入口。
 - 包和检查报告在 `.local/toy/gloria-toy.zip`、`.local/toy/package-report.json`，报告记录作品数、目录时间、媒体有效期和 SHA-256。校验入口、私有字段、重复编号及 50 MB 包体预算；媒体链接剩余不足 8 小时则停止，保留已发布版本。
 - 使用 GitHub 的 `bilibili-toy` 环境。创作者会话只存加密 secret `TOY_SESSION_TOKEN`，不进入源码、网页、日志或附件。失效时通过官方 `toy login` 重新授权后更新 secret。
 - 环境变量 `TOY_AUTO_SUBMIT=true` 时，成功同步后自动提交 B 站审核；为 false 时只生成预览。手动运行可以通过 `submit_for_review` 选择提交。审核通过后正式版才会变更，提交成功不等于审核通过。

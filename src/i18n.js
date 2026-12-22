@@ -17,7 +17,7 @@ export const ENGLISH_NAMES = {
 };
 
 export const POEM = {
-  source: 'https://www.zhihu.com/pin/1567984951919906816',
+  source: import.meta.env?.MODE === 'toy' ? null : 'https://www.zhihu.com/pin/1567984951919906816',
   zh: ['宛如一只蓝色蝴蝶', '扑闪着翅膀', '在无边海洋上空漫舞、求索。', '不为争渡到某个梦境般的彼岸，', '只是幻想着在微澜之间掀起一场风暴浪潮，', '让世界感受自己的壮阔波澜。', '在它心中，自己翅膀上那抹色彩并非天蓝或海蓝，而是独一无二、属于自己的生命之蓝。'],
   en: ['A blue butterfly,', 'wings aflutter,', 'drifting and searching over an endless sea.', 'Not racing toward a phantom shore,', 'only dreaming of raising a storm from a ripple—', 'to move the world with its own vast tide.', 'For it knows the color on its wings', 'is neither sky nor ocean,', 'but a blue all its own: the blue of life.'],
   // Typewriter pages: the same lines, grouped to fit the hero. The long last line breaks at its commas.

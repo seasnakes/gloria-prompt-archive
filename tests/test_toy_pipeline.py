@@ -43,6 +43,40 @@ class ToyPipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'GitHub catalog dependency'):
                 pack.package(dist,root/'toy.zip',root/'report.json')
 
+    def test_navigation_guard_keeps_in_page_links_and_media_but_rejects_redirects(self):
+        with tempfile.TemporaryDirectory() as directory:
+            html = Path(directory) / 'index.html'
+            js = Path(directory) / 'bundle.js'
+            html.write_text('<a href="#top">Top</a><a href="https://space.bilibili.com/486682682">UP</a>'
+                            '<img src="https://example.org/a.jpg"><video src="https://example.org/a.mp4"></video>')
+            pack.check_navigation(html)
+            js.write_text("fetch('https://example.org/api'); location.replace(url.href); const glsl='layout(location = 0)'")
+            pack.check_navigation(js)
+            for text in ['<a href="//x.com">X</a>', '<a href="https://space.bilibili.com.evil.test/486682682">',
+                         '<area href="https://example.org">', '<meta http-equiv="refresh" content="0;url=//example.org">']:
+                html.write_text(text)
+                with self.assertRaisesRegex(ValueError, 'Toy navigation'):
+                    pack.check_navigation(html)
+            for text in ['window.open(url)', 'node.href=item.sourceUrl', 'location.href=url',
+                         'location.replace("https://x.com")', 'html=`<a href="${url}">view</a>`']:
+                js.write_text(text)
+                with self.assertRaisesRegex(ValueError, 'Toy navigation'):
+                    pack.check_navigation(js)
+
+    def test_toy_package_does_not_ship_source_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root/'data').mkdir()
+            (root/'index.html').write_text('<main></main>')
+            (root/'app.js').write_text("fetch('./data/catalog.json')")
+            data = catalog()
+            data['items'][0]['sourceUrl'] = 'https://x.com/post'
+            raw = json.dumps(data).encode()
+            pack.validate_catalog(raw)  # The input from Pages can still contain links.
+            (root/'data/catalog.json').write_bytes(raw)
+            with self.assertRaisesRegex(ValueError, 'Toy navigation'):
+                pack.package(root, root/'toy.zip', root/'report.json')
+
     def test_stale_duplicate_and_private_catalogs_cannot_be_published(self):
         data=catalog();data['mediaExpiresAt']=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()
         with self.assertRaisesRegex(ValueError,'8 hours'): pack.validate_catalog(json.dumps(data).encode())

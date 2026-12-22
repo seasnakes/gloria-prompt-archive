@@ -10,7 +10,7 @@ export function startPoem() {
   };
   fill(dialog.querySelector('#poem-text'), own);
   fill(dialog.querySelector('#poem-translation'), other);
-  dialog.querySelector('#poem-source').href = POEM.source;
+  if (import.meta.env.MODE !== 'toy') dialog.querySelector('#poem-source').href = POEM.source;
   const open = () => { if (!dialog.open) dialog.showModal(); };
   const close = () => { if (dialog.open) dialog.close(); trigger.focus({ preventScroll: true }); };
   trigger.addEventListener('click', open);

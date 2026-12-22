@@ -1,0 +1,11 @@
+.source-evidence-images button { padding: 0; cursor: zoom-in; }
+dialog.toy-screenshot {
+  width: max-content; max-width: 96vw; max-height: 94dvh;
+  background: #0b1423; overflow: auto; overscroll-behavior: contain;
+}
+.toy-screenshot::backdrop { background: #030916db; }
+.toy-screenshot img { display: block; max-width: 94vw; height: auto; cursor: zoom-out; }
+.toy-screenshot button {
+  position: fixed; right: 4vw; top: 5vh; width: 44px; height: 44px;
+  border-radius: 50%; background: #09111fdb; color: white; font-size: 28px;
+}

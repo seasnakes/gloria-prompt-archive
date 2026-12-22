@@ -10,6 +10,7 @@ import { startCompactFilters } from './compact-filters.js';
 import { startWorkSwipe } from './work-swipe.js';
 import { startGlassMotion, createDetailTransition } from './glass-motion.js';
 import { startIntro } from './intro.js';
+import { renderToyEvidence } from './toy-evidence.js';
 import { startPoem } from './poem.js';
 import { t, label, language, setLanguage, pickLanguage, translatePage, searchAlias } from './i18n.js';
 import { escapeHTML as esc, filterItems, summaryFor, safeURL } from './catalog.js';
@@ -185,7 +186,11 @@ function openWork(id, push = false) {
   $('#work-title').textContent = item.title;
   $('#work-credit').textContent = [item.generatedCover&&t('work.promptSource'),item.author, label(item.source)].filter(Boolean).join(' · ');
   sourceEvidence.hidden=!item.sourceImages?.length;sourceEvidence.open=false;
-  sourceEvidence.querySelector('div').innerHTML=(item.sourceImages || []).map(url=>mediaURL(url)).filter(Boolean).map((url,index)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(url)}" alt="${t('evidence.image', { n: index + 1 })}" loading="lazy"></a>`).join('');
+  if (import.meta.env.MODE === 'toy') {
+    renderToyEvidence(sourceEvidence.querySelector('div'), (item.sourceImages || []).map(mediaURL).filter(Boolean));
+  } else {
+    sourceEvidence.querySelector('div').innerHTML=(item.sourceImages || []).map(url=>mediaURL(url)).filter(Boolean).map((url,index)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(url)}" alt="${t('evidence.image', { n: index + 1 })}" loading="lazy"></a>`).join('');
+  }
   $('#work-tags').innerHTML = item.tags.map(tag => `<span>${esc(label(tag))}</span>`).join('');
   $('#work-facts').innerHTML = [[item.generatedCover?t('work.archivedModel'):t('work.model'), label(item.model)], [item.generatedCover?t('work.coverMethod'):t('work.method'), item.generatedCover?t('work.coverMade'):label(item.method)], [t('work.modelVersion'), item.modelVersion || t('work.unconfirmed')]].map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('');
   $('#prompt-title').textContent = item.prompt ? t('work.prompt') : t('work.effect');
@@ -195,7 +200,11 @@ function openWork(id, push = false) {
   $('#negative-section').hidden = !item.negativePrompt; $('#negative-text').textContent = item.negativePrompt;
   $('#parameters-section').open = false;
   $('#parameters-text').textContent = [t('work.size', { width: item.width, height: item.height, duration: item.duration ? t('work.seconds', { seconds: item.duration }) : t('work.noDuration') }), item.parameters].filter(Boolean).join('\n\n');
-  const source = safeURL(item.sourceUrl); $('#source-link').hidden = !source; if (source) $('#source-link').href = source;
+  if (import.meta.env.MODE !== 'toy') {
+    const source = safeURL(item.sourceUrl);
+    $('#source-link').hidden = !source;
+    if (source) $('#source-link').href = source;
+  }
   $('#media-caption').textContent = t('media.playHint');
   detailLike.dataset.like=item.id;updateLikeButton(detailLike,item.id);likes.load([item.id],true).catch(()=>{});
   setVideo(item);

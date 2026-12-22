@@ -2,12 +2,40 @@
 import argparse
 from datetime import datetime, timezone, timedelta
 import hashlib
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
 import zipfile
 
 REMOTE_CATALOG = b'https://seasnakes.github.io/gloria-prompt-archive/data/catalog.json'
+
+class ToyNavigation(HTMLParser):
+    """Check navigation separately from embedded video, images and HTTP API calls."""
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in ('a', 'area'):
+            href = attrs.get('href') or ''
+            if not (href.startswith('#') or href == 'https://space.bilibili.com/486682682'):
+                raise ValueError('Toy navigation: only section links and the creator profile are allowed')
+        if (tag in ('base', 'form', 'iframe') or 'formaction' in attrs or
+                (tag == 'meta' and (attrs.get('http-equiv') or '').lower() == 'refresh')):
+            raise ValueError('Toy navigation: unexpected redirect or embedded page')
+
+def check_navigation(path):
+    if path.suffix == '.html':
+        parser = ToyNavigation()
+        parser.feed(path.read_text())
+        parser.close()
+    if path.suffix in ('.js', '.mjs', '.html'):
+        # Vite assigns link.href for preloads. Detect navigation sinks, not every URL literal.
+        # Three.js embeds GLSL output declarations such as layout(location = 0).
+        code = re.sub(r'\blayout\s*\(\s*location\s*=\s*\d+\s*\)', '', path.read_text())
+        if re.search(r"""\b(?:window|globalThis)\.open\s*\(|\blocation(?:\.href)?\s*=(?!=)|"""
+                     r"""\blocation\.(?:replace|assign)\s*\(\s*['"`]|\bsourceUrl\b|#(?:source-link|poem-source)\b""", code):
+            raise ValueError('Toy navigation: unexpected script redirect or source link in ' + path.name)
+        if path.suffix != '.html' and re.search(r'<(?:a|area)\b[^>]*\bhref\s*=', code, re.I):
+            raise ValueError('Toy navigation: unexpected dynamic anchor in ' + path.name)
 
 def validate_catalog(raw, now=None):
     data = json.loads(raw)
@@ -31,6 +59,8 @@ def package(dist, output, report_path, max_bytes=50_000_000):
     if not entry.is_file() or entry.stat().st_size > 1_000_000:
         raise ValueError('Toy requires an index.html smaller than 1 MB')
     catalog = validate_catalog((dist / 'data/catalog.json').read_bytes())
+    if any(item.get("sourceUrl") for item in catalog["items"]):
+        raise ValueError("Toy navigation: remove source URLs from the packaged catalog")
     files = sorted(p for p in dist.rglob('*') if p.is_file())
     for p in files:
         relative = p.relative_to(dist)
@@ -38,6 +68,7 @@ def package(dist, output, report_path, max_bytes=50_000_000):
             raise ValueError('Source, hidden files or links in the upload package')
         if p.suffix in ('.js', '.mjs') and REMOTE_CATALOG in p.read_bytes():
             raise ValueError('The Toy still contains a GitHub catalog dependency')
+        check_navigation(p)
     if not any(b'./data/catalog.json' in p.read_bytes() for p in files if p.suffix == '.js'):
         raise ValueError('The Toy must explicitly load its packaged catalog')
     output.parent.mkdir(parents=True, exist_ok=True)
