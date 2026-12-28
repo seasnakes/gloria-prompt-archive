@@ -72,7 +72,7 @@ function updateLikeButton(button,id) {
   button.title=state?.liked?t('like.remove'):t('like.add');
 }
 function refreshLikeButtons(id) {document.querySelectorAll('[data-like]').forEach(button=>{if(button.dataset.like===id)updateLikeButton(button,id);});}
-const likes=createLikesClient({api:import.meta.env.VITE_LIKES_URL || 'https://gloria-likes-seasnake-1011.elatedeel.chatgpt.site',
+const likes=createLikesClient({api:import.meta.env.VITE_LIKES_URL || 'https://gloria-likes.cloud.run',
   onChange(id,state){if(rankingCounts)rankingCounts.set(id,state.count);refreshLikeButtons(id);},onBusy:refreshLikeButtons});
 const detailLike=document.createElement('button');detailLike.className='work-like';$('.work-topline').append(detailLike);
 const sortControl=createSortControl($('.search-actions'),async value=>{if(value==='popular'){sortControl.busy=true;try{rankingCounts=await likes.ranking();}catch(error){sortControl.value='recent';toast(english?t('like.failed'):error.message);}finally{sortControl.busy=false;}}applyFilters();},'popular');

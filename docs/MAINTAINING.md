@@ -125,7 +125,7 @@ claude plugin validate .            # 检查 marketplace 和插件清单
 
 2026-10-11 加的匿名点赞和「最多点赞」排序。点赞存在单独的持久数据库，访客标识存在当前站点的浏览器存储里，换设备、换入口或清空浏览器数据后可能再点一次。重复请求只计一次，取消只影响自己的记录。网页只用访客自己的随机凭证，后台凭据不进浏览器。
 
-点赞接口默认 `https://gloria-likes-seasnake-1011.elatedeel.chatgpt.site`，本地用 `VITE_LIKES_URL` 指向测试服务（它只允许线上域名跨域，本地预览控制台会报 CORS 错，属正常）。Toy 用 `npm run build:toy` 构建，作品目录随包上传，读取 `./data/catalog.json`；不再通过 GitHub Pages 加载作品目录。每次内容更新都需要重新上传并经 B 站审核。
+点赞接口默认 `https://gloria-likes.cloud.run`，本地用 `VITE_LIKES_URL` 指向测试服务（它只允许线上域名跨域，本地预览控制台会报 CORS 错，属正常）。Toy 用 `npm run build:toy` 构建，作品目录随包上传，读取 `./data/catalog.json`；不再通过 GitHub Pages 加载作品目录。每次内容更新都需要重新上传并经 B 站审核。
 
 飞书「AI 页面搭建」的分享网页是另一套代码，要单独编辑发布。
 
