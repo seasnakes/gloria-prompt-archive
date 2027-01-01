@@ -73,6 +73,13 @@ npm run preview    # http://127.0.0.1:5183/ ，看实际构建结果
 - Toy ID 固定为 `42481513136128`，slug 为 `gloria`。脚本先核对账号与目标 Toy。更新仅替换程序包，封面、图标、可见性保持现状。
 - 飞书媒体链接约 24 小时有效，定时同步不能保证 B 站审核耗时。若审核延迟超过链接有效期，目录仍可读取，但媒体需要新版本续期；自动流程不等于永久媒体托管。
 
+### 云端每日健康巡检
+
+工作流 **GLORIA Daily Health Check**（`.github/workflows/health-check.yml`）每天北京时间 09:00（`cron: '0 1 * * *'`）在 `ubuntu-latest` 上执行 `scripts/health-check.py`，完全不依赖本机或 Chrome CDP：
+
+- 只读检查 `pages.yml` 与 `toy-publish.yml` 最近 5 次运行（24 小时内有成功、无未恢复失败）、`toy mylist --json` 审核与上线状态、独立无头 Chromium 访问 B 站正式页 `iframe` 与 3 张详情图解码，以及 B 站正式版与 GitHub Pages 各自 `catalog.json` 的剩余有效期（`>= 10` 小时）与 6 张均匀抽样封面 GET。
+- 全部通过时静默结束，若存在旧告警 Issue 则自动关闭；任一项异常时标记运行失败并创建或更新固定标题的告警 Issue（不输出临时媒体链接、Cookie 或令牌）。
+
 本地复用最近一次成功同步：
 
 ```sh

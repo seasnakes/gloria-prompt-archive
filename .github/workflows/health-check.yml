@@ -1,0 +1,54 @@
+name: GLORIA Daily Health Check
+on:
+  schedule:
+    # Daily at 09:00 Asia/Shanghai (UTC+8)
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+    inputs:
+      sync_issue:
+        description: 'Create/update/close alert Issue on failure or recovery'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: gloria-health-check
+  cancel-in-progress: false
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: bilibili-toy
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright Chromium (headless, zero CDP)
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Install the official Toy CLI
+        env:
+          VERSION: v0.6.4
+          BIN_DIR: ${{ runner.temp }}/toy-bin
+        run: |
+          curl -fsSL --max-time 60 https://boss.hdslb.com/toy-cli/toy/install.sh -o "$RUNNER_TEMP/install-toy.sh"
+          bash "$RUNNER_TEMP/install-toy.sh"
+          echo "$BIN_DIR" >> "$GITHUB_PATH"
+      - name: Run read-only GLORIA health check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOY_SESSION_TOKEN: ${{ secrets.TOY_SESSION_TOKEN }}
+          SYNC_ISSUE: ${{ github.event_name == 'schedule' || inputs.sync_issue }}
+        run: |
+          args=(--always-check-pages)
+          if [ "$SYNC_ISSUE" = "true" ]; then
+            args+=(--sync-issue)
+          fi
+          python3 scripts/health-check.py "${args[@]}"
