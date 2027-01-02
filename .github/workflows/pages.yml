@@ -4,10 +4,13 @@ on:
     branches: [main]
     # GitHub reads these straight from the repo; the site never uses them, so editing them alone skips the Feishu sync.
     paths-ignore:
+      - 'AGENTS.md'
+      - '.agents/**'
       - 'README.md'
       - 'README.zh-CN.md'
       - 'docs/**'
       - 'reports/**'
+      - 'services/**'
   schedule:
     - cron: '23 */6 * * *'
   workflow_dispatch:

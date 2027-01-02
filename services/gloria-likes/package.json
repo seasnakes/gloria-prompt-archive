@@ -1,0 +1,14 @@
+{
+  "name": "gloria-likes-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Anonymous likes API backend compatible with seasnakes/gloria-prompt-archive",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/server.test.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0"
+  }
+}

@@ -33,7 +33,7 @@ npm run preview    # http://127.0.0.1:5183/ ，看实际构建结果
 
 它不是实时查询。新加的作品要等下一次同步成功才出现。
 
-只改了 `README.md`、`README.zh-CN.md`、`docs/` 或 `reports/` 的推送不会触发它（工作流里的 `paths-ignore`）：这些文件 GitHub 直接从仓库读，网站用不到。改了别的文件照常触发；定时同步不受影响。以后要是网站开始用这几个目录里的文件，记得把它从 `paths-ignore` 里删掉。
+只改了 `AGENTS.md`、`.agents/`、`README.md`、`README.zh-CN.md`、`docs/`、`reports/` 或 `services/` 的推送不会触发它（工作流里的 `paths-ignore`）：这些文件 GitHub Pages 构建用不到。改了别的文件照常触发；定时同步不受影响。以后要是网站开始用这几个目录里的文件，记得把它从 `paths-ignore` 里删掉。
 
 ### 凭据
 
@@ -132,7 +132,7 @@ claude plugin validate .            # 检查 marketplace 和插件清单
 
 2026-10-11 加的匿名点赞和「最多点赞」排序。点赞存在单独的持久数据库，访客标识存在当前站点的浏览器存储里，换设备、换入口或清空浏览器数据后可能再点一次。重复请求只计一次，取消只影响自己的记录。网页只用访客自己的随机凭证，后台凭据不进浏览器。
 
-点赞接口默认 `https://gloria-likes.cloud.run`，本地用 `VITE_LIKES_URL` 指向测试服务（它只允许线上域名跨域，本地预览控制台会报 CORS 错，属正常）。Toy 用 `npm run build:toy` 构建，作品目录随包上传，读取 `./data/catalog.json`；不再通过 GitHub Pages 加载作品目录。每次内容更新都需要重新上传并经 B 站审核。
+点赞接口默认 `https://gloria-likes.cloud.run`，本地用 `VITE_LIKES_URL` 指向测试服务（它只允许线上域名跨域，本地预览控制台会报 CORS 错，属正常）。后端源码（Cloud Run + Firestore）放在 [`services/gloria-likes/`](../services/gloria-likes/)，默认 CORS 白名单已包含 `seasnakes.github.io`、`bilibili.com` 和 `bilibilitoy.com` 相关域名，该目录已加入 `.github/workflows/pages.yml` 的 `paths-ignore`，修改后端不会误触发飞书全库同步。Toy 用 `npm run build:toy` 构建，作品目录随包上传，读取 `./data/catalog.json`；不再通过 GitHub Pages 加载作品目录。每次内容更新都需要重新上传并经 B 站审核。
 
 飞书「AI 页面搭建」的分享网页是另一套代码，要单独编辑发布。
 
